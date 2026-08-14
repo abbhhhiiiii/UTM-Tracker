@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+enum LinkStatus {
+  ACTIVE
+  PAUSED
+  EXPIRED
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  passwordHash String
+  createdAt DateTime @default(now())
+  campaigns Campaign[]
+}
+model Campaign {
+  id String @id @default(cuid())
+  name String
+  code String @unique
+  description String?
+  status CampaignStatus @default(DRAFT)
+  startDate DateTime?
+  endDate DateTime?
+  ownerId String
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  links TrackingLink[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerId])
+  @@index([status])
+}
+model TrackingLink {
+  id String @id @default(cuid())
+  shortCode String @unique
+  destinationUrl String
+  utmSource String?
+  utmMedium String?
+  utmCampaign String?
+  utmContent String?
+  utmTerm String?
+  status LinkStatus @default(ACTIVE)
+  campaignId String?
+  campaign Campaign? @relation(fields:[campaignId],references:[id],onDelete:SetNull)
+  clicks Click[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([shortCode])
+  @@index([campaignId])
+}
+model Click {
+  id String @id @default(cuid())
+  trackingLinkId String
+  link TrackingLink @relation(fields:[trackingLinkId],references:[id],onDelete:Cascade)
+  clickedAt DateTime @default(now())
+  anonymousVisitorId String
+  ipAddress String?
+  userAgent String?
+  referer String?
+  country String?
+  region String?
+  city String?
+  deviceType String?
+  browser String?
+  operatingSystem String?
+  isBot Boolean @default(false)
+  @@index([trackingLinkId,clickedAt])
+  @@index([clickedAt])
+}
