@@ -1,0 +1,4 @@
+import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { prisma } from '@/lib/prisma';
+export async function POST(request: Request) { try { const {name,email,password}=await request.json(); if(!name||!/^\S+@\S+\.\S+$/.test(email)||password?.length<8) return NextResponse.json({error:'Name, valid email, and an 8 character password are required.'},{status:400}); const exists=await prisma.user.findUnique({where:{email}}); if(exists)return NextResponse.json({error:'An account already exists for this email.'},{status:409}); const user=await prisma.user.create({data:{name,email,passwordHash:await bcrypt.hash(password,12)}}); const response=NextResponse.json({id:user.id,name:user.name},{status:201});response.cookies.set('st_session',user.id,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:604800});return response;}catch{return NextResponse.json({error:'Could not create account.'},{status:500})} }

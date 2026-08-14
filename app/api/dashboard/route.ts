@@ -1,17 +1,3 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-export const dynamic = "force-dynamic";
-export async function GET() {
-  const [clicks, links, campaigns, unique] = await Promise.all([
-    prisma.click.count(),
-    prisma.trackingLink.count(),
-    prisma.campaign.count(),
-    prisma.click.groupBy({ by: ["anonymousVisitorId"] }),
-  ]);
-  return NextResponse.json({
-    totalClicks: clicks,
-    totalLinks: links,
-    totalCampaigns: campaigns,
-    uniqueVisitors: unique.length,
-  });
-}
+import { NextResponse } from 'next/server'; import { prisma } from '@/lib/prisma';
+export const dynamic='force-dynamic';
+export async function GET(){const since=new Date();since.setDate(since.getDate()-6);const [clicks,links,campaigns,unique,recent,events]=await Promise.all([prisma.click.count(),prisma.trackingLink.count(),prisma.campaign.count({where:{status:'ACTIVE'}}),prisma.click.groupBy({by:['anonymousVisitorId']}),prisma.trackingLink.findMany({take:6,orderBy:{createdAt:'desc'},include:{campaign:true,_count:{select:{clicks:true}}}}),prisma.click.findMany({where:{clickedAt:{gte:since}},select:{clickedAt:true}})]);const daily=Array.from({length:7},(_,i)=>{const day=new Date(since);day.setDate(since.getDate()+i);const key=day.toISOString().slice(0,10);return {day:day.toLocaleDateString('en',{month:'short',day:'numeric'}),clicks:events.filter(e=>e.clickedAt.toISOString().slice(0,10)===key).length}});return NextResponse.json({clicks,links,campaigns,unique:unique.length,daily,recent})}
